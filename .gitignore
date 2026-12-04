@@ -1,12 +1,12 @@
 /.venv/
- __pycache__/
- *.pyc
- *.db
- .env
- /dist/
- /demo/
- .pytest_cache/
- .mypy_cache/
- .ruff_cache/
- .coverage
- htmlcov/
+__pycache__/
+*.pyc
+*.db
+.env
+/dist/
+/demo/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

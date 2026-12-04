@@ -64,3 +64,35 @@ class ImportReport(BaseModel):
     rejected: list[RejectedRow]
     warnings: list[str]
     dry_run: bool
+
+
+
+class AlertOut(BaseModel):
+    """One alert as the dispatcher sees it - a fold over its own append-only events."""
+
+    alert_key: str
+    vehicle_id: str
+    status: str
+    state: str
+    opened_at: datetime
+    acknowledged_at: datetime | None = None
+    resolved_at: datetime | None = None
+    temp_f: float | None = None
+    minutes: float | None = None
+    ack_note: str | None = None
+    resolve_note: str | None = None
+
+
+class AlertList(BaseModel):
+    alerts: list[AlertOut]
+    active: int
+
+
+class NoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str = Field(min_length=3, max_length=1000)
+
+
+class ResolveRequest(NoteRequest):
+    force: bool = False

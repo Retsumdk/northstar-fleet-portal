@@ -52,8 +52,13 @@ class PayloadTooLarge(WebhookError):
 
 @dataclass(frozen=True)
 class IngestResult:
+    """What the route needs to hand an accepted reading to the rule that decides alerts."""
+
     event_id: str
     status: str
+    vehicle_pk: int | None = None
+    device_ts: datetime | None = None
+    temp_c: float | None = None
 
 
 def verify_signature(
@@ -196,4 +201,10 @@ def ingest(
         # A concurrent delivery of the same eventId won the race; the row still exists once.
         session.rollback()
         return IngestResult(event_id=payload.eventId, status="duplicate")
-    return IngestResult(event_id=payload.eventId, status="accepted")
+    return IngestResult(
+        event_id=payload.eventId,
+        status="accepted",
+        vehicle_pk=vehicle.id,
+        device_ts=device_ts,
+        temp_c=payload.tempCelsius,
+    )

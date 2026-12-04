@@ -75,3 +75,54 @@ class AuditLog(Base):
     detail: Mapped[str] = mapped_column(Text, default="{}")
     prev_hash: Mapped[str] = mapped_column(String(64), default="")
     row_hash: Mapped[str] = mapped_column(String(64), default="")
+
+
+class AlertEvent(Base):
+    """Append-only alert lifecycle: opened, sms_sent, sms_failed, acknowledged, resolved.
+
+    The current status of an alert is a fold over these rows, so neither an acknowledgement
+    nor a resolution can rewrite what was true before it.
+    """
+
+    __tablename__ = "alert_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    alert_key: Mapped[str] = mapped_column(String(120), index=True)
+    vehicle_pk: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    actor: Mapped[str] = mapped_column(String(120), default="system")
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payload: Mapped[str] = mapped_column(Text, default="{}")
+    prev_hash: Mapped[str] = mapped_column(String(64), default="")
+    row_hash: Mapped[str] = mapped_column(String(64), default="")
+
+
+class VehicleStateRow(Base):
+    """Derived state for one vehicle: rebuildable from `telemetry_readings`, never evidence.
+
+    It lives in its own mutable table on purpose — the readings stay append-only, and this
+    row is only the cursor the rule reads so it does not have to replay a month of telemetry.
+    """
+
+    __tablename__ = "vehicle_states"
+
+    vehicle_pk: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), primary_key=True)
+    state: Mapped[str] = mapped_column(String(12), default="OK")
+    last_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_temp_f: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excursion_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    excursion_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    peak_f: Mapped[float | None] = mapped_column(Float, nullable=True)
+    alert_opened_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    no_signal_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recent: Mapped[str] = mapped_column(Text, default="[]")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
