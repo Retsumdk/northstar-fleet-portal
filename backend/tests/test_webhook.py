@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 from backend.app.config import Settings
 from backend.app.main import create_app
 
-from .conftest import import_master, payload, post, sign
+from .conftest import import_master, login, payload, post, sign
 
 
 def _count(app, table: str) -> int:
@@ -20,7 +20,7 @@ def _count(app, table: str) -> int:
 
 
 def test_the_rfp_payload_is_accepted_and_stored_once(client: TestClient, app) -> None:
-    assert import_master(client).status_code == 200
+    assert import_master(client, login(client, "manager")).status_code == 200
     response = post(client, payload())
     assert response.status_code == 202
     assert response.json() == {"eventId": "evt_98a76b54c321", "status": "accepted"}
@@ -36,7 +36,7 @@ def test_the_rfp_payload_is_accepted_and_stored_once(client: TestClient, app) ->
 
 
 def test_the_same_event_twice_is_one_row(client: TestClient, app) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     assert post(client, payload()).json()["status"] == "accepted"
     second = post(client, payload(tempCelsius=6.0))
     assert second.status_code == 202
@@ -45,7 +45,7 @@ def test_the_same_event_twice_is_one_row(client: TestClient, app) -> None:
 
 
 def test_a_bad_signature_is_refused(client: TestClient, app) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     response = post(client, payload(), secret="not-the-secret")
     assert response.status_code == 401
     assert response.json()["error"] == "bad_signature"
@@ -73,7 +73,7 @@ def test_an_unconfigured_secret_refuses_rather_than_accepts(tmp_path) -> None:
 
 
 def test_a_stale_timestamp_is_a_replay(client: TestClient) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     old = str(int((datetime.now(UTC) - timedelta(minutes=10)).timestamp()))
     response = post(client, payload(), timestamp=old)
     assert response.status_code == 401
@@ -81,13 +81,13 @@ def test_a_stale_timestamp_is_a_replay(client: TestClient) -> None:
 
 
 def test_a_fresh_timestamp_is_accepted(client: TestClient) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     now = str(int(datetime.now(UTC).timestamp()))
     assert post(client, payload(), timestamp=now).status_code == 202
 
 
 def test_an_unknown_vehicle_is_quarantined_not_dropped(client: TestClient, app) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     response = post(client, payload(vehicleId="VAN-999", eventId="evt_unknown_1"))
     assert response.status_code == 202
     assert response.json()["status"] == "quarantined"
@@ -103,7 +103,7 @@ def test_an_unknown_vehicle_is_quarantined_not_dropped(client: TestClient, app) 
 
 
 def test_the_samsara_device_id_resolves_too(client: TestClient, app) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     response = post(client, payload(vehicleId="SAM-88410", eventId="evt_by_device"))
     assert response.json()["status"] == "accepted"
     with app.state.session_factory() as session:
@@ -135,7 +135,7 @@ def test_malformed_json_is_400(client: TestClient) -> None:
 
 
 def test_a_payload_without_gps_is_refused(client: TestClient) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     data = payload(eventId="evt_no_gps")
     del data["gpsCoords"]
     response = post(client, data)
@@ -144,7 +144,7 @@ def test_a_payload_without_gps_is_refused(client: TestClient) -> None:
 
 
 def test_a_timestamp_far_in_the_future_is_refused(client: TestClient) -> None:
-    import_master(client)
+    import_master(client, login(client, "manager"))
     future = (datetime.now(UTC) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
     response = post(client, payload(timestamp=future))
     assert response.status_code == 400

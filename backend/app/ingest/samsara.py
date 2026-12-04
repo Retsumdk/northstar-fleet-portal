@@ -59,6 +59,7 @@ class IngestResult:
     vehicle_pk: int | None = None
     device_ts: datetime | None = None
     temp_c: float | None = None
+    position: tuple[float, float] | None = None
 
 
 def verify_signature(
@@ -207,4 +208,5 @@ def ingest(
         vehicle_pk=vehicle.id,
         device_ts=device_ts,
         temp_c=payload.tempCelsius,
+        position=(payload.gpsCoords.lat, payload.gpsCoords.lng),
     )

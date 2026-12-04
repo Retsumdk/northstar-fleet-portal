@@ -45,6 +45,7 @@ async def samsara_webhook(
                         config_for(settings),
                         request.app.state.sms_gateway,
                         list(settings.alert_sms_to),
+                        position=result.position,
                     )
             return result
         finally:

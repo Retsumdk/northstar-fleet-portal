@@ -96,3 +96,72 @@ class NoteRequest(BaseModel):
 
 class ResolveRequest(NoteRequest):
     force: bool = False
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    refresh: str = Field(min_length=1, max_length=4096)
+
+
+class TokenPairOut(BaseModel):
+    access: str
+    refresh: str
+    role: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    name: str
+    role: str
+    phone: str | None = None
+    sms_alerts: bool = False
+    active: bool = True
+
+
+class FleetRow(BaseModel):
+    vehicle_id: str
+    driver: str | None = None
+    corridor: str | None = None
+    temp_f: float | None = None
+    state: str
+    excursion_minutes: float = 0.0
+    last_ts: datetime | None = None
+    age_s: float | None = None
+    lat: float | None = None
+    lng: float | None = None
+
+
+class FleetOut(BaseModel):
+    generated_at: datetime
+    count: int
+    stale_after_s: int
+    fleet: list[FleetRow]
+
+
+class ReadingOut(BaseModel):
+    event_id: str
+    at: datetime
+    received_at: datetime
+    temp_c: float
+    temp_f: float
+    setpoint_c: float | None = None
+    lat: float | None = None
+    lng: float | None = None
+    speed_mph: float | None = None
+
+
+class TelemetryOut(BaseModel):
+    vehicle_id: str
+    count: int
+    readings: list[ReadingOut]

@@ -10,9 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..imports.vehicles import apply_import, parse_corridor_summary, parse_vehicle_csv
-from ..models import Vehicle
+from ..models import User, Vehicle
 from ..schemas import ImportReport, RejectedRow
-from .deps import get_session, require_admin_token
+from .deps import get_session, require_user
 
 router = APIRouter()
 
@@ -36,7 +36,7 @@ def import_vehicles(
     corridor_summary: UploadFile | None = File(default=None),
     dry_run: bool = False,
     session: Session = Depends(get_session),
-    actor: str = Depends(require_admin_token),
+    user: User = Depends(require_user),
 ) -> ImportReport:
     text = _read_csv(file, "vehicle master")
     parsed = parse_vehicle_csv(text)
@@ -53,7 +53,7 @@ def import_vehicles(
         parsed,
         summary,
         threshold_f=request.app.state.settings.alert_threshold_f,
-        actor=actor,
+        actor=user.email,
         dry_run=dry_run,
     )
     return ImportReport(
@@ -69,7 +69,7 @@ def import_vehicles(
 @router.get("/admin/vehicles")
 def list_vehicles(
     session: Session = Depends(get_session),
-    _: str = Depends(require_admin_token),
+    _: User = Depends(require_user),
 ) -> dict[str, object]:
     rows = session.execute(select(Vehicle).order_by(Vehicle.vehicle_id)).scalars().all()
     return {

@@ -5,15 +5,13 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from backend.app.config import Settings
 from backend.app.imports.vehicles import parse_vehicle_csv
-from backend.app.main import create_app
 
-from .conftest import ADMIN, FIXTURES, import_master
+from .conftest import FIXTURES, import_master, login
 
 
 def test_the_sample_master_imports_eight_rows(client: TestClient, app) -> None:
-    response = import_master(client)
+    response = import_master(client, login(client, "manager"))
     assert response.status_code == 200
     report = response.json()
     assert (report["added"], report["updated"], report["unchanged"]) == (8, 0, 0)
@@ -33,7 +31,7 @@ def test_the_sample_master_imports_eight_rows(client: TestClient, app) -> None:
 
 
 def test_the_corridor_summary_mismatch_is_reported(client: TestClient) -> None:
-    warnings = " | ".join(import_master(client).json()["warnings"])
+    warnings = " | ".join(import_master(client, login(client, "manager")).json()["warnings"])
     assert "declares 35 active vans but the master has 8 rows" in warnings
     assert (
         "VA-Fairfax" in warnings and "no master row in that corridor reads above 38.0" in warnings
@@ -42,7 +40,8 @@ def test_the_corridor_summary_mismatch_is_reported(client: TestClient) -> None:
 
 
 def test_without_a_summary_the_import_says_so(client: TestClient) -> None:
-    warnings = " | ".join(import_master(client, summary=False).json()["warnings"])
+    report = import_master(client, login(client, "manager"), summary=False).json()
+    warnings = " | ".join(report["warnings"])
     assert "no corridor summary was supplied" in warnings
 
 
@@ -53,7 +52,7 @@ def test_a_dry_run_writes_nothing(client: TestClient, app) -> None:
     response = client.post(
         "/api/v1/admin/vehicles/import?dry_run=true",
         files=files,
-        headers={"X-Admin-Token": ADMIN},
+        headers=login(client, "manager"),
     )
     assert response.status_code == 200
     assert response.json()["added"] == 8
@@ -63,8 +62,8 @@ def test_a_dry_run_writes_nothing(client: TestClient, app) -> None:
 
 
 def test_a_second_import_is_unchanged_and_audited(client: TestClient, app) -> None:
-    import_master(client)
-    second = import_master(client)
+    import_master(client, login(client, "manager"))
+    second = import_master(client, login(client, "manager"))
     assert (second.json()["added"], second.json()["unchanged"]) == (0, 8)
     with app.state.session_factory() as session:
         assert session.execute(text("SELECT COUNT(*) FROM audit_log")).scalar_one() == 2
@@ -76,7 +75,7 @@ def test_a_bad_row_is_rejected_with_its_line_number(client: TestClient, app) -> 
     response = client.post(
         "/api/v1/admin/vehicles/import",
         files={"file": ("master.csv", body.encode(), "text/csv")},
-        headers={"X-Admin-Token": ADMIN},
+        headers=login(client, "manager"),
     )
     assert response.status_code == 200
     report = response.json()
@@ -98,29 +97,18 @@ def test_live_formula_columns_are_ignored_with_a_warning() -> None:
     assert parsed.rows[0].observed_temp_f == 41.0  # read for the corridor check only
 
 
-def test_the_import_needs_the_admin_token(client: TestClient) -> None:
+def test_the_import_needs_a_fleet_manager_login(
+    client: TestClient, manager, dispatcher, driver
+) -> None:
     files = {
         "file": ("master.csv", (FIXTURES / "vehicle_master_sample.csv").read_bytes(), "text/csv")
     }
-    assert client.post("/api/v1/admin/vehicles/import", files=files).status_code == 401
-    wrong = client.post(
-        "/api/v1/admin/vehicles/import", files=files, headers={"X-Admin-Token": "nope"}
-    )
-    assert wrong.status_code == 401
-
-
-def test_without_a_configured_token_the_route_is_closed(tmp_path) -> None:
-    from sqlalchemy import create_engine
-
-    engine = create_engine(f"sqlite+pysqlite:///{tmp_path / 'closed.db'}", future=True)
-    app = create_app(settings=Settings(admin_bootstrap_token=None), engine=engine)
-    with TestClient(app) as closed_client:
-        files = {
-            "file": (
-                "master.csv",
-                (FIXTURES / "vehicle_master_sample.csv").read_bytes(),
-                "text/csv",
-            )
-        }
-        response = closed_client.post("/api/v1/admin/vehicles/import", files=files)
-    assert response.status_code == 503
+    anonymous = client.post("/api/v1/admin/vehicles/import", files=files)
+    assert anonymous.status_code == 401
+    refused = client.post("/api/v1/admin/vehicles/import", files=files, headers=dispatcher)
+    assert refused.status_code == 403
+    refused_driver = client.post("/api/v1/admin/vehicles/import", files=files, headers=driver)
+    assert refused_driver.status_code == 403
+    allowed = client.post("/api/v1/admin/vehicles/import", files=files, headers=manager)
+    assert allowed.status_code == 200
+    assert allowed.json()["added"] == 8

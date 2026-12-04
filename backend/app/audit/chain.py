@@ -49,3 +49,37 @@ def head_hash(session: Session, model: Any) -> str:
 def chain_hash(payload: Mapping[str, Any], prev_hash: str) -> str:
     """The row hash for a payload that follows `prev_hash`."""
     return digest(prev_hash, payload)
+
+
+def write_audit(
+    session: Session,
+    *,
+    actor: str,
+    action: str,
+    target: str = "",
+    detail: Mapping[str, Any] | None = None,
+) -> Any:
+    """Append one row to `audit_log`, chained like the evidence tables.
+
+    Callers flush or commit as their transaction needs; this only builds the row so the
+    hash link is computed against the same session that will write it.
+    """
+    from datetime import UTC, datetime
+
+    from ..models import AuditLog
+
+    at = datetime.now(UTC)
+    body = dict(detail or {})
+    payload = {"at": at, "actor": actor, "action": action, "target": target, "detail": body}
+    prev = head_hash(session, AuditLog)
+    row = AuditLog(
+        at=at,
+        actor=actor,
+        action=action,
+        target=target,
+        detail=json.dumps(body, sort_keys=True, default=str),
+        prev_hash=prev,
+        row_hash=chain_hash(payload, prev),
+    )
+    session.add(row)
+    return row

@@ -4,6 +4,7 @@ from .tables import (
     AuditLog,
     QuarantineEvent,
     TelemetryReading,
+    User,
     Vehicle,
     VehicleStateRow,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "Base",
     "QuarantineEvent",
     "TelemetryReading",
+    "User",
     "Vehicle",
     "VehicleStateRow",
     "utcnow",

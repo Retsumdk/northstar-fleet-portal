@@ -22,8 +22,9 @@ from ..alerts.service import (
     resolve,
 )
 from ..engine import ThresholdConfig
+from ..models import User
 from ..schemas import AlertList, AlertOut, NoteRequest, ResolveRequest
-from .deps import get_session, require_admin_token
+from .deps import get_session, require_user
 
 router = APIRouter()
 
@@ -65,7 +66,7 @@ def _thresholds(request: Request) -> ThresholdConfig:
 def alerts(
     status: str = Query(default="active", pattern="^(active|all)$"),
     session: Session = Depends(get_session),
-    actor: str = Depends(require_admin_token),
+    user: User = Depends(require_user),
 ) -> AlertList:
     views = list_alerts(session, status=status)
     active = len([view for view in views if view.status != "resolved"])
@@ -76,7 +77,7 @@ def alerts(
 def alert(
     alert_key: str,
     session: Session = Depends(get_session),
-    actor: str = Depends(require_admin_token),
+    user: User = Depends(require_user),
 ) -> AlertOut | JSONResponse:
     try:
         return _out(get_alert(session, alert_key))
@@ -89,10 +90,12 @@ def acknowledge_alert(
     alert_key: str,
     body: NoteRequest,
     session: Session = Depends(get_session),
-    actor: str = Depends(require_admin_token),
+    user: User = Depends(require_user),
 ) -> AlertOut | JSONResponse:
     try:
-        return _out(acknowledge(session, alert_key, body.note, actor, datetime.now(UTC)))
+        return _out(
+            acknowledge(session, alert_key, body.note, user.email, datetime.now(UTC))
+        )
     except AlertError as error:
         return _error(error)
 
@@ -103,7 +106,7 @@ def resolve_alert(
     body: ResolveRequest,
     request: Request,
     session: Session = Depends(get_session),
-    actor: str = Depends(require_admin_token),
+    user: User = Depends(require_user),
 ) -> AlertOut | JSONResponse:
     try:
         return _out(
@@ -111,7 +114,7 @@ def resolve_alert(
                 session,
                 alert_key,
                 body.note,
-                actor,
+                user.email,
                 datetime.now(UTC),
                 _thresholds(request),
                 force=body.force,

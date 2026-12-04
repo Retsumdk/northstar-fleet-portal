@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+import secrets
+
+from fastapi import Depends, FastAPI
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from .alerts.sms import SmsGateway, build_gateway
-from .api import admin, alerts, health, webhooks
+from .api import admin, alerts, auth, fleet, health, webhooks
+from .api.deps import access_control
 from .config import Settings
 from .db import create_schema, install_append_only_triggers
 
@@ -22,11 +25,15 @@ def create_app(
 
     app = FastAPI(
         title="Northstar Fleet Dispatch & Cold-Chain Alert Portal",
-        version="0.1.0",
+        version="0.3.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        dependencies=[Depends(access_control)],
     )
     app.state.settings = settings
+    # One secret per process unless the deployment supplies one: a missing JWT_SECRET
+    # shortens sessions on restart, it never leaves the API open.
+    app.state.jwt_secret = settings.jwt_secret or secrets.token_urlsafe(48)
     app.state.engine = engine
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False, class_=Session)
     app.state.sms_gateway = sms_gateway or build_gateway(settings)
@@ -36,6 +43,8 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(webhooks.router, prefix="/api/v1")
+    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(fleet.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     app.include_router(alerts.router, prefix="/api/v1")
     return app

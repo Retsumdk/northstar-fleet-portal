@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from .conftest import import_master, payload, post
+from .conftest import import_master, login, payload, post
 
 
 def _seed(client: TestClient) -> None:
-    assert import_master(client).status_code == 200
+    assert import_master(client, login(client, "manager")).status_code == 200
     assert post(client, payload()).json()["status"] == "accepted"
 
 

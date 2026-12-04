@@ -96,11 +96,18 @@ def load_snapshot(session: Session, vehicle_pk: int) -> engine.VehicleSnapshot:
     )
 
 
-def save_snapshot(session: Session, vehicle_pk: int, snap: engine.VehicleSnapshot) -> None:
+def save_snapshot(
+    session: Session,
+    vehicle_pk: int,
+    snap: engine.VehicleSnapshot,
+    position: tuple[float, float] | None = None,
+) -> None:
     row = session.get(VehicleStateRow, vehicle_pk)
     if row is None:
         row = VehicleStateRow(vehicle_pk=vehicle_pk)
         session.add(row)
+    if position is not None:
+        row.last_lat, row.last_lng = float(position[0]), float(position[1])
     row.state = str(snap.state)
     row.last_at = snap.last_at
     row.last_temp_f = snap.last_temp_f
@@ -246,11 +253,12 @@ def evaluate_reading(
     cfg: ThresholdConfig,
     gateway: SmsGateway | None = None,
     extra_recipients: list[str] | None = None,
+    position: tuple[float, float] | None = None,
 ) -> list[AlertEvent]:
     """Run the rule for one reading and persist whatever it decided. Idempotent upstream."""
     snapshot = load_snapshot(session, vehicle.id)
     events = engine.step(snapshot, reading, cfg)
-    save_snapshot(session, vehicle.id, snapshot)
+    save_snapshot(session, vehicle.id, snapshot, position)
     if not events:
         # The cursor is the engine's memory: a quiet reading still has to be remembered,
         # or the next reading starts the clock from zero and the excursion never adds up.

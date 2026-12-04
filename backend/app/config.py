@@ -32,7 +32,11 @@ def _float(name: str, default: float) -> float:
 class Settings:
     database_url: str = "sqlite+pysqlite:///./northstar.db"
     samsara_webhook_secret: str | None = None
-    admin_bootstrap_token: str | None = None
+    jwt_secret: str | None = None
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
     alert_threshold_f: float = 38.0
     watch_f: float = 37.0
     excursion_alert_minutes: int = 10
@@ -48,14 +52,18 @@ class Settings:
     max_webhook_bytes: int = 64 * 1024
     replay_window_seconds: int = 300
     future_skew_seconds: int = 300
-    require_admin_for_alerts: bool = True
+    max_fleet_telemetry_rows: int = 1000
 
     @classmethod
     def from_env(cls) -> Settings:
         return cls(
             database_url=os.getenv("DATABASE_URL", cls.database_url),
             samsara_webhook_secret=os.getenv("SAMSARA_WEBHOOK_SECRET") or None,
-            admin_bootstrap_token=os.getenv("ADMIN_BOOTSTRAP_TOKEN") or None,
+            jwt_secret=os.getenv("JWT_SECRET") or None,
+            access_token_minutes=_int("ACCESS_TOKEN_MINUTES", 15),
+            refresh_token_days=_int("REFRESH_TOKEN_DAYS", 7),
+            login_max_failures=_int("LOGIN_MAX_FAILURES", 5),
+            login_lockout_minutes=_int("LOGIN_LOCKOUT_MINUTES", 15),
             alert_threshold_f=_float("ALERT_THRESHOLD_F", 38.0),
             watch_f=_float("WATCH_F", 37.0),
             excursion_alert_minutes=_int("EXCURSION_ALERT_MINUTES", 10),
@@ -67,5 +75,5 @@ class Settings:
             twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN") or None,
             twilio_from_number=os.getenv("TWILIO_FROM_NUMBER") or None,
             retention_months=_int("RETENTION_MONTHS", 24),
-            require_admin_for_alerts=_bool("REQUIRE_ADMIN_FOR_ALERTS", True),
+            max_fleet_telemetry_rows=_int("MAX_FLEET_TELEMETRY_ROWS", 1000),
         )
