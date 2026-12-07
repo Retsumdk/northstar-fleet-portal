@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northstar Fleet Dispatch &amp; Cold-Chain Alert Portal</title>
+<link rel="stylesheet" href="/ui/app.css">
+<link rel="alternate" type="application/json" href="/api/v1/fleet" title="Fleet data as JSON (API)">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header id="topbar" class="app">
+  <span class="brand">Northstar <span class="brand-sub">Fleet Dispatch &amp; Cold-Chain</span></span>
+  <span id="whoami" class="who"></span>
+  <button id="signout" type="button" class="quiet" hidden>Sign out</button>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <p id="global-error" class="banner banner-error" role="alert" hidden></p>
+
+  <section id="view-login" aria-labelledby="h-login">
+    <h1 id="h-login">Sign in</h1>
+    <p class="muted">Dispatchers see the whole fleet. Drivers see the van assigned to them.</p>
+    <form id="login-form" class="card narrow" novalidate>
+      <label for="email">Work email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <div class="row">
+        <button id="login-submit" type="submit">Sign in</button>
+      </div>
+    </form>
+  </section>
+
+  <nav id="nav" aria-label="Sections" hidden></nav>
+
+  <section id="view-dashboard" aria-labelledby="h-dash" hidden>
+    <h1 id="h-dash">Dispatch board <span id="fleet-count" class="muted"></span></h1>
+    <p id="as-of" class="muted" role="status" aria-live="polite"></p>
+    <div id="banners" aria-label="Active alerts"></div>
+    <div class="grid">
+      <div class="card">
+        <h2>Map</h2>
+        <div id="map" class="map" role="img" aria-label="Map of the fleet; every van's position and state is listed in text below"></div>
+        <h3 id="map-text-heading">Map state, as text</h3>
+        <p class="muted">The same information the pins carry, for anyone who cannot use the map.</p>
+        <ul id="map-text" class="map-text" aria-labelledby="map-text-heading"></ul>
+      </div>
+      <div class="card">
+        <h2>Vehicles</h2>
+        <div id="fleet-table"></div>
+      </div>
+    </div>
+    <h2>Alert feed</h2>
+    <div id="alert-feed"></div>
+  </section>
+
+  <section id="view-alerts" aria-labelledby="h-alerts" hidden>
+    <h1 id="h-alerts">Alerts</h1>
+    <p class="muted">Every alert, newest first. Acknowledging records your note against the alert for good; nothing here can be edited afterwards.</p>
+    <div id="alert-list"></div>
+  </section>
+
+  <section id="view-driver" aria-labelledby="h-driver" hidden>
+    <h1 id="h-driver">My shift</h1>
+    <div id="driver-panel"></div>
+  </section>
+
+  <section id="view-reports" aria-labelledby="h-reports" hidden>
+    <h1 id="h-reports">FSMA reports</h1>
+
+    <div class="card">
+      <h2>Check the record's integrity</h2>
+      <p class="muted">Recomputes every append-only chain and names the first row that does not link.</p>
+      <div class="row"><button id="verify-btn" type="button">Verify every chain</button></div>
+      <div id="verify-out" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2>Export one shipment</h2>
+      <p class="muted">One shipment's readings, alert history and signed deliveries, with a fingerprint that re-verifies without this server.</p>
+      <form id="export-form">
+        <label for="export-code">Shipment code</label>
+        <input id="export-code" name="code" placeholder="SHP-20261204-VAN-087-1" required>
+        <div class="row">
+          <button type="submit" data-fmt="json">Download JSON</button>
+          <button type="submit" data-fmt="csv" class="secondary">Download CSV</button>
+          <button type="submit" data-fmt="pdf" class="secondary">Download PDF</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Import the vehicle master</h2>
+      <p class="muted">CSV in the columns you already keep. Rows we cannot read are reported, never silently dropped.</p>
+      <form id="import-form">
+        <label for="master-file">Vehicle master CSV</label>
+        <input id="master-file" name="file" type="file" accept="text/csv,.csv" required>
+        <label for="summary-file">Corridor summary (optional, used to report disagreements)</label>
+        <input id="summary-file" name="corridor_summary" type="file" accept="text/csv,.csv">
+        <label class="check"><input id="dry-run" type="checkbox"> Rehearse only, do not save</label>
+        <div class="row"><button id="import-submit" type="submit">Import</button></div>
+      </form>
+      <div id="import-report" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2>Retention</h2>
+      <p class="muted">Nothing inside 24 months can be removed. A permitted purge archives the rows and their fingerprint first.</p>
+      <form id="purge-form">
+        <label for="purge-before">Remove data older than</label>
+        <input id="purge-before" name="before" type="date" required>
+        <label for="purge-reason">Reason (recorded, ten characters or more)</label>
+        <textarea id="purge-reason" name="reason" rows="2" minlength="10" maxlength="400" required></textarea>
+        <p id="purge-error" class="error" role="alert" hidden></p>
+        <div class="row">
+          <button type="submit" data-dry="1" class="secondary">Rehearse</button>
+          <button type="submit" data-dry="0">Purge</button>
+        </div>
+      </form>
+      <div id="purge-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+</main>
+
+<dialog id="ack-dialog" aria-labelledby="ack-title">
+  <form id="ack-form" novalidate>
+    <h2 id="ack-title">Acknowledge this alert</h2>
+    <p id="ack-subject" class="muted"></p>
+    <label for="ack-note">What did you do about it? (recorded with your name, cannot be edited)</label>
+    <textarea id="ack-note" name="note" rows="3" minlength="3" maxlength="1000" required></textarea>
+    <p id="ack-error" class="error" role="alert" hidden></p>
+    <div class="row">
+      <button type="submit" id="ack-submit">Acknowledge &amp; log note</button>
+      <button type="button" class="quiet" id="ack-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="resolve-dialog" aria-labelledby="resolve-title">
+  <form id="resolve-form" novalidate>
+    <h2 id="resolve-title">Resolve this alert</h2>
+    <p id="resolve-subject" class="muted"></p>
+    <label for="resolve-note">How was it resolved? (recorded, cannot be edited)</label>
+    <textarea id="resolve-note" name="note" rows="3" minlength="3" maxlength="1000" required></textarea>
+    <label class="check"><input id="resolve-force" type="checkbox"> The van is still above 38 °F — record an exception</label>
+    <p id="resolve-error" class="error" role="alert" hidden></p>
+    <div class="row">
+      <button type="submit">Resolve alert</button>
+      <button type="button" class="quiet" id="resolve-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+
+<script src="/ui/app.js"></script>
+</body>
+</html>

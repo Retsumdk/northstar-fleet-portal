@@ -120,9 +120,33 @@ DELETE and TRUNCATE are refused by database triggers, and each row carries a SHA
 the previous row, so an edit made with database access is detectable. Readings are never purged
 inside the 24-month retention window.
 
+## The screens
+
+The API ships with the screens a dispatcher, a driver and a fleet manager actually use, served by the
+same process at `/ui` (the root `/` redirects there). The page is a public shell: everything it shows
+is fetched from the permission-guarded API with the signed-in user's token, so nothing is readable
+without one, and every write goes through the same server-side checks the tests exercise.
+
+- **Dispatcher** — a red banner for every open alert, a Leaflet map over OpenStreetMap tiles with pins
+  coloured by state, the same fleet as a table (35 vans, warmest and most urgent first), and a text
+  list of exactly what the map shows, so the screen still works where tiles cannot load. Acknowledge
+  opens a dialog that requires a written note; the note appears in the feed and in the shipment export.
+- **Driver** — a phone-sized page: start the shift with the reefer photo and temperature, arrive at a
+  stop, sign on the canvas, save the proof of delivery, end the shift.
+- **Fleet manager** — FSMA reports: vehicle master import with a report of every rejected row, audit
+  chain verification (each chain, its rows, the first bad row), per-shipment JSON/CSV/PDF export and
+  the retention purge (rehearsal first).
+
+`backend/tests/test_ui_browser.py` drives the real screens in Chromium: a dispatcher signs in, sees
+VAN-087 red, acknowledges with a note and reads it back in the feed; a phone viewport starts a shift,
+arrives and captures a signature; axe-core reports no serious or critical violations.
+
 ## Tests
 
 ```bash
-python -m pytest --cov=backend.app
-ruff check . && mypy backend/app
+python -m pytest --cov=backend.app          # unit + integration + the Playwright screens
+ruff check . && mypy --strict backend/app
 ```
+
+The browser tests need a Chromium build (`python -m playwright install chromium`); without one they
+skip rather than fail, so the API suite stays runnable on a bare machine.

@@ -15,6 +15,7 @@ from .api.deps import access_control
 from .config import Settings
 from .db import create_schema, install_append_only_triggers
 from .storage.blobs import build_blob_store
+from .web import pages
 
 
 def create_app(
@@ -53,6 +54,7 @@ def create_app(
     app.include_router(alerts.router, prefix="/api/v1")
     app.include_router(driver.router, prefix="/api/v1")
     app.include_router(records.router, prefix="/api/v1")
+    app.include_router(pages.router)
     return app
 
 

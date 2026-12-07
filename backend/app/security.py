@@ -65,6 +65,11 @@ PERMISSIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("GET", "/api/v1/audit/verify"): MANAGERS,
     ("GET", "/api/v1/audit/log"): MANAGERS,
     ("POST", "/api/v1/admin/retention/purge"): MANAGERS,
+    # The screens: a public shell that fetches everything through the matrix above.
+    ("GET", "/"): PUBLIC,
+    ("GET", "/ui"): PUBLIC,
+    ("GET", "/ui/app.js"): PUBLIC,
+    ("GET", "/ui/app.css"): PUBLIC,
 }
 
 PUBLIC_PATHS: frozenset[tuple[str, str]] = frozenset(
