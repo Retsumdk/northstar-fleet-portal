@@ -2,15 +2,14 @@
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
-SAMSARA_WEBHOOK_SECRET=demo JWT_SECRET=local-demo uvicorn backend.app.main:app --port 8000
+SAMSARA_WEBHOOK_SECRET=demo python3 -m backend.app.cli create-user --email manager@example.test --password manager-password-1 --name "Dana Whitfield" --role fleet_manager
+SAMSARA_WEBHOOK_SECRET=demo uvicorn backend.app.main:app --port 8000
 ```
 
-Open http://localhost:8000/ui and sign in. Create any accounts you need first:
+Open <http://localhost:8000/ui> and sign in as `manager@example.test`. Import
+`backend/tests/fixtures/vehicle_master_sample.csv` under **FSMA reports**, then run the browser test
+(which seeds ten minutes of warm readings and drives the whole flow) with:
 
 ```bash
-python -m backend.app.cli create-user --email dispatcher@example.com --password local-demo-1 --name "M. Okafor" --role dispatcher
+python -m pytest -q backend/tests/test_ui_browser.py
 ```
-
-`GET /healthz` answers `ok`; the API's own docs are at `/api/docs`; `python -m pytest` proves the
-build. The screens are at `/ui` (the root redirects there) — dispatcher, driver and fleet manager
-views appear according to the role you sign in with.

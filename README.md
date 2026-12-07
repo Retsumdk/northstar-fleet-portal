@@ -141,6 +141,23 @@ without one, and every write goes through the same server-side checks the tests 
 VAN-087 red, acknowledges with a note and reads it back in the feed; a phone viewport starts a shift,
 arrives and captures a signature; axe-core reports no serious or critical violations.
 
+## The screens
+
+`GET /ui` serves one page for all three roles; the shell is public and every call it makes goes through
+the same permission matrix as the API, so a driver sees their own shift and nothing else.
+
+- **Dispatcher** — red banner for every open alert, a Leaflet map whose pins match the table, a written
+  text equivalent of the map state for screen readers and for a browser where tiles are blocked, the
+  fleet table sorted warmest first, and the alert feed. *Acknowledge & log note* opens a dialog; the note
+  is required and is appended as a new event, never an edit.
+- **Driver, at phone width** — one shift a day: pre-trip photo of the reefer display and its temperature,
+  the stop list with *I have arrived*, and a signature pad that posts the proof of delivery.
+- **Fleet manager** — vehicle master import with its rejection report, chain verification, per-shipment
+  JSON/CSV/PDF export and the retention rehearsal.
+
+`backend/tests/test_ui_browser.py` drives the dispatcher flow and the driver flow in Chromium at phone
+width and runs axe-core over the rendered page (no serious or critical findings).
+
 ## Tests
 
 ```bash
