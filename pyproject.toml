@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff>=0.5", "mypy>=1.10"]
+dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff>=0.5", "mypy>=1.10", "build>=1.2"]
 # The driver PostgreSQL needs. SQLite work (local, tests) does not install it.
 postgres = ["psycopg[binary]>=3.2"]
 
