@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Northstar Fleet Dispatch &amp; Cold-Chain Alert Portal — live demo</title>
+<meta name="description" content="A dispatcher's board for 35 refrigerated vans: sustained cold-chain alerts, an acknowledgement that becomes part of the record, and an export. Static demo — simulated telemetry, no data leaves this browser." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="top">
+  <p class="brand">Northstar Fleet Dispatch &amp; Cold-Chain Alert Portal</p>
+  <p class="sim">Static demo — simulated telemetry, data stays in this browser. Nothing is sent anywhere.</p>
+  <nav aria-label="Sections">
+    <a href="#board" aria-current="page">Dashboard</a>
+    <a href="#feed-heading">Alert feed</a>
+    <a href="#how">How this demo works</a>
+  </nav>
+</header>
+
+<main>
+  <h1>The dispatcher's board</h1>
+  <p class="hint">
+    VAN-087 is two minutes cold, then its reefer fails. The rule is the product's rule: more than
+    38.0&nbsp;°F for ten <em>consecutive</em> minutes opens one alert and sends one SMS. Nine minutes is
+    an excursion, not an alert. Press <strong>Play</strong> to run the van's morning at 30 seconds a tick.
+  </p>
+
+  <div id="banner" class="banner" role="status" aria-live="polite">Loading the scenario…</div>
+
+  <section class="controls" aria-label="Simulation controls">
+    <button id="play" type="button" aria-pressed="false">Pause</button>
+    <button id="step" type="button" class="secondary">Next 30 seconds</button>
+    <button id="reset" type="button" class="secondary">Start over</button>
+    <button id="export" type="button" class="secondary" disabled>Export the record (CSV)</button>
+    <p class="clockline">
+      Simulated clock <time id="clock">--:--:--</time> UTC ·
+      reading <span id="index">0</span> of 41
+    </p>
+  </section>
+
+  <section id="board" aria-labelledby="board-heading">
+    <h2 id="board-heading">Fleet — 8 of the 35 vans</h2>
+    <p class="hint">
+      The table and the list below carry the same information as the map in the full product, so the
+      board works with images off. A van that stops reporting is shown as stale, never as healthy.
+    </p>
+    <table id="fleet">
+      <thead>
+        <tr>
+          <th scope="col">Vehicle</th>
+          <th scope="col">Corridor</th>
+          <th scope="col">Driver</th>
+          <th scope="col">Temperature</th>
+          <th scope="col">State</th>
+          <th scope="col">Above 38 °F</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <h3 class="sr-only">The same board as text</h3>
+    <ul id="fleet-text" class="sr-list"></ul>
+  </section>
+
+  <section aria-labelledby="feed-heading">
+    <h2 id="feed-heading">Alert feed</h2>
+    <p class="hint">
+      Every line is an event, in the order it happened. An acknowledgement is a new event with the
+      dispatcher's note attached — the alert itself is never edited.
+    </p>
+    <p id="feed-empty" class="hint">Nothing has happened yet. Press Play, or step the clock forward.</p>
+    <ul id="feed" class="feed"></ul>
+  </section>
+
+  <section id="how" aria-labelledby="how-heading">
+    <h2 id="how-heading">How this demo works</h2>
+    <p id="scenario-note" class="hint">
+      VAN-087 leaves the depot at 09:00 UTC at 36.0&nbsp;°F. Two minutes later the reefer fails and the van
+      holds 41.0&nbsp;°F: the tenth consecutive warm minute is 09:14, and that is when the alert opens.
+    </p>
+    <ul class="hint">
+      <li>The cold-chain rule on this page is the product's rule, ported to the browser and checked
+        reading-by-reading against the server's own engine, so the alert opens where the product opens it.</li>
+      <li>The other seven vans are there so the board is not a single row: one runs warm without reaching
+        ten minutes, one stops reporting, the rest stay cold.</li>
+      <li>In the full product the readings arrive from Samsara every thirty seconds, the SMS goes out
+        through Twilio, and the record lives in PostgreSQL where it cannot be rewritten. Here the
+        readings are a file and the record is a CSV you can download.</li>
+    </ul>
+  </section>
+</main>
+
+<dialog id="ack-dialog" aria-labelledby="ack-heading">
+  <form id="ack-form" method="dialog">
+    <h2 id="ack-heading">Acknowledge the alert</h2>
+    <p id="ack-for"></p>
+    <label for="ack-note">What did you do about it? (required, at least four characters)</label>
+    <textarea id="ack-note" name="note" rows="3" required minlength="4"></textarea>
+    <p id="ack-error" class="error" hidden>Write the corrective action before acknowledging — a bare click is not a record.</p>
+    <menu>
+      <button type="submit" value="ack">Acknowledge &amp; log note</button>
+      <button type="submit" value="cancel" class="secondary" formnovalidate>Cancel</button>
+    </menu>
+  </form>
+</dialog>
+
+<footer>
+  <p>Northstar Logistics Group — dispatch console demo. Built by Retsumdk.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

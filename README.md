@@ -3,12 +3,14 @@
 Dispatch console and driver check-in for 35 refrigerated vans: live temperature, sustained
 excursion alerts, and immutable records for FSMA-style traceability.
 
-**Status: milestone 4 of 7 (the driver's day).** The API accepts attested Samsara telemetry,
-imports the vehicle master, stores readings append-only, and runs the cold-chain rule (one alert and
-one SMS after ten minutes above 38 °F). Every route needs a signed-in user; `GET /fleet` answers the
-dispatcher's board for 35 vans. A driver can now open a shift with a pre-trip temperature and photo,
-stamp arrivals, and sign for a delivery — the signature and its hash are stored as evidence. FSMA
-exports and the UI follow in later milestones.
+**Status: all seven milestones built.** The API accepts attested Samsara telemetry, imports the
+vehicle master, stores readings append-only, and runs the cold-chain rule (one alert and one SMS after
+ten minutes above 38 °F). Every route needs a signed-in user; `GET /fleet` answers the dispatcher's
+board for 35 vans. A driver opens a shift with a pre-trip temperature and photo, stamps arrivals, and
+signs for a delivery — the signature and its hash are stored as evidence. FSMA exports re-verify the
+hash chain, the three role screens run in a real browser, and a public static demo plays the same rule
+in the browser. How it ships: **[DEPLOY.md](DEPLOY.md)** (Dockerfile, compose, AWS layout); what was
+delivered and what was not: **[DELIVERY.md](DELIVERY.md)**.
 
 ## Run it
 
@@ -140,6 +142,24 @@ without one, and every write goes through the same server-side checks the tests 
 `backend/tests/test_ui_browser.py` drives the real screens in Chromium: a dispatcher signs in, sees
 VAN-087 red, acknowledges with a note and reads it back in the feed; a phone viewport starts a shift,
 arrives and captures a signature; axe-core reports no serious or critical violations.
+
+## The public demo and how this ships
+
+`demo-site/` is a static bundle (HTML, CSS, two ES modules, one scenario file) that a browser can open
+with no server and no network: it carries its own copy of the cold-chain rule and plays the VAN-087
+scenario through it, so the alert opens where the rule opens it, not on a cue. The copy is not trusted
+— `backend/tests/test_demo_engine.py` drives the browser rule and the Python rule through the recorded
+scenario and five seeded random sequences (dips, gaps, the exact 38.0 °F boundary) and compares every
+step's state, clock and events.
+
+```bash
+python3 -m http.server 8080 --directory demo-site     # play the demo locally
+```
+
+`Dockerfile` and `docker-compose.yml` bring the API and PostgreSQL up together; `DEPLOY.md` is the
+runbook for the client's AWS account (ECS Fargate + RDS PostgreSQL, us-east-1). `tests/e2e/run_e2e.sh`
+is the scripted primary flow the delivery gate runs: it boots the app, signs in, imports the master,
+sends twenty-one signed readings, proves the alert opened once, acknowledges it and exports the range.
 
 ## Tests
 

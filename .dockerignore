@@ -1,0 +1,14 @@
+.venv/
+.git/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+blobs/
+archive/
+*.db
+.env
+northstar_fleet_portal.egg-info/

@@ -1,0 +1,41 @@
+# One command for a machine that has Docker: the portal and its PostgreSQL.
+#
+#   cp .env.example .env      # then set SAMSARA_WEBHOOK_SECRET and JWT_SECRET
+#   docker compose up --build
+#   curl -s localhost:8000/healthz
+#
+# The API waits for PostgreSQL's healthcheck, so the first start does not race the schema.
+# Schema and the append-only triggers are installed by the app at startup (idempotent).
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: northstar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: northstar
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U northstar -d northstar"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://northstar:${POSTGRES_PASSWORD:-change-me}@db:5432/northstar
+      PORT: "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - portal-data:/data
+
+volumes:
+  db-data:
+  portal-data:
