@@ -58,6 +58,13 @@ PERMISSIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("POST", "/api/v1/driver/stops/{stop_id}/pod"): (DRIVER,),
     ("POST", "/api/v1/admin/vehicles/import"): MANAGERS,
     ("GET", "/api/v1/admin/vehicles"): MANAGERS,
+    ("GET", "/api/v1/exports/shipments/{code}.json"): MANAGERS,
+    ("GET", "/api/v1/exports/shipments/{code}.csv"): MANAGERS,
+    ("GET", "/api/v1/exports/shipments/{code}.pdf"): MANAGERS,
+    ("GET", "/api/v1/exports/range.csv"): MANAGERS,
+    ("GET", "/api/v1/audit/verify"): MANAGERS,
+    ("GET", "/api/v1/audit/log"): MANAGERS,
+    ("POST", "/api/v1/admin/retention/purge"): MANAGERS,
 }
 
 PUBLIC_PATHS: frozenset[tuple[str, str]] = frozenset(

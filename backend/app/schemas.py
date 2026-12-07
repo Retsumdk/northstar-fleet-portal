@@ -239,3 +239,20 @@ class PodOut(BaseModel):
     lat: float | None = None
     lng: float | None = None
     driver: str
+
+
+class PurgeRequest(BaseModel):
+    """A retention purge: what to remove, why, and whether this is only a rehearsal."""
+
+    before: datetime
+    reason: str = Field(min_length=10, max_length=400)
+    dry_run: bool = False
+
+
+class RetentionReport(BaseModel):
+    dry_run: bool
+    before: datetime
+    counts: dict[str, int]
+    total: int
+    archive: str | None = None
+    archive_sha256: str | None = None

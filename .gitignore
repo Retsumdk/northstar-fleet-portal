@@ -12,3 +12,5 @@ __pycache__/
 htmlcov/
 /blobs/
 *.egg-info/
+# retention archives produced locally
+archive/

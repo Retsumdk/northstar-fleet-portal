@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..audit.chain import chain_hash, link, write_audit
+from ..audit.chain import chain_hash, link, pod_payload, write_audit
 from ..models import PodRecord, Shift, Shipment, Stop, User, Vehicle
 from ..schemas import (
     PodOut,
@@ -440,23 +440,6 @@ def proof_of_delivery(
         lng=body.lng,
         driver=user.name,
     )
-
-
-# The canonical form of a POD row, for the chain check and (in M5) for exports.
-# `at` is an ISO string rather than a datetime on purpose: SQLite drops tzinfo on the way
-# back, so hashing the live object would prove a different string than the row stores.
-def pod_payload(pod: PodRecord) -> dict[str, Any]:
-    return {
-        "at": _aware(pod.at).isoformat(),
-        "shipment_id": pod.shipment_id,
-        "stop_id": pod.stop_id,
-        "driver_id": pod.driver_id,
-        "recipient_name": pod.recipient_name,
-        "signature_hash": pod.signature_hash,
-        "photo_hash": pod.photo_hash,
-        "lat": pod.lat,
-        "lng": pod.lng,
-    }
 
 
 def verify_pod_chain(session: Session) -> tuple[bool, int | None]:

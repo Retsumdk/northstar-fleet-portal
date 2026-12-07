@@ -9,13 +9,14 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
+from datetime import UTC
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 
-def canonical(payload: Mapping[str, Any]) -> str:
+def canonical(payload: Any) -> str:
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
 
 
@@ -49,6 +50,26 @@ def head_hash(session: Session, model: Any) -> str:
 def chain_hash(payload: Mapping[str, Any], prev_hash: str) -> str:
     """The row hash for a payload that follows `prev_hash`."""
     return digest(prev_hash, payload)
+
+
+def pod_payload(pod: Any) -> dict[str, Any]:
+    """The canonical form of a POD row, shared by the write path, the chain check and exports.
+
+    `at` is an ISO string rather than a datetime on purpose: SQLite drops tzinfo on the way
+    back, so hashing the live object would prove a different string than the row stores.
+    """
+    at = pod.at if pod.at.tzinfo is not None else pod.at.replace(tzinfo=UTC)
+    return {
+        "at": at.isoformat(),
+        "shipment_id": pod.shipment_id,
+        "stop_id": pod.stop_id,
+        "driver_id": pod.driver_id,
+        "recipient_name": pod.recipient_name,
+        "signature_hash": pod.signature_hash,
+        "photo_hash": pod.photo_hash,
+        "lat": pod.lat,
+        "lng": pod.lng,
+    }
 
 
 def write_audit(

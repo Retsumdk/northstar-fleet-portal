@@ -49,6 +49,7 @@ def settings(tmp_path: Path) -> Settings:
         samsara_webhook_secret=SECRET,
         jwt_secret=JWT_SECRET,
         blob_dir=str(tmp_path / "blobs"),
+        archive_dir=str(tmp_path / "archive"),
     )
 
 

@@ -21,16 +21,19 @@ def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False, future=True)
 
 
-def install_append_only_triggers(engine: Engine) -> None:
-    """Refuse UPDATE, DELETE and TRUNCATE on the evidence tables at the database.
-
-    SQLite and PostgreSQL both support the guard; PostgreSQL is the production database
-    and its version is what the CI service container exercises.
-    """
+def append_only_tables() -> list[str]:
+    """Every table carrying a `row_hash` — the set the database guard covers."""
     from .models import tables  # noqa: F401  (import registers the mappers)
 
-    append_only = [t.name for t in Base.metadata.sorted_tables if "row_hash" in t.columns]
-    dialect = engine.dialect.name
+    return [t.name for t in Base.metadata.sorted_tables if "row_hash" in t.columns]
+
+
+def trigger_statements(dialect: str, append_only: list[str]) -> list[str]:
+    """The DDL that makes the evidence tables append-only, for one dialect.
+
+    Factored out so a permitted retention purge drops and reinstates exactly the same guard
+    it removed, on the same connection, rather than a second copy of these statements.
+    """
     statements: list[str] = []
     if dialect == "sqlite":
         for table in append_only:
@@ -66,6 +69,16 @@ def install_append_only_triggers(engine: Engine) -> None:
             )
     else:  # pragma: no cover - unknown dialect is a configuration error, not a code path
         raise RuntimeError(f"append-only guard not implemented for dialect {dialect!r}")
+    return statements
+
+
+def install_append_only_triggers(engine: Engine) -> None:
+    """Refuse UPDATE, DELETE and TRUNCATE on the evidence tables at the database.
+
+    SQLite and PostgreSQL both support the guard; PostgreSQL is the production database
+    and its version is what the CI service container exercises.
+    """
+    statements = trigger_statements(engine.dialect.name, append_only_tables())
     with engine.begin() as conn:
         for statement in statements:
             conn.execute(text(statement))

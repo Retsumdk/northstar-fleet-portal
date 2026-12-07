@@ -48,6 +48,7 @@ class Settings:
     twilio_auth_token: str | None = None
     twilio_from_number: str | None = None
     retention_months: int = 24
+    archive_dir: str = "./archive"
     display_timezone: str = "America/New_York"
     max_webhook_bytes: int = 64 * 1024
     replay_window_seconds: int = 300
@@ -87,6 +88,7 @@ class Settings:
             twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN") or None,
             twilio_from_number=os.getenv("TWILIO_FROM_NUMBER") or None,
             retention_months=_int("RETENTION_MONTHS", 24),
+            archive_dir=os.getenv("ARCHIVE_DIR", cls.archive_dir),
             max_fleet_telemetry_rows=_int("MAX_FLEET_TELEMETRY_ROWS", 1000),
             blob_store=(os.getenv("BLOB_STORE", "local").strip().lower() or "local"),
             blob_dir=os.getenv("BLOB_DIR", "./blobs"),

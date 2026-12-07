@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import secrets
+from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from .alerts.sms import SmsGateway, build_gateway
-from .api import admin, alerts, auth, driver, fleet, health, webhooks
+from .api import admin, alerts, auth, driver, fleet, health, records, webhooks
 from .api.deps import access_control
 from .config import Settings
 from .db import create_schema, install_append_only_triggers
@@ -39,6 +40,7 @@ def create_app(
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False, class_=Session)
     app.state.sms_gateway = sms_gateway or build_gateway(settings)
     app.state.blob_store = build_blob_store(settings)
+    app.state.archive_dir = Path(settings.archive_dir)
 
     create_schema(engine)
     install_append_only_triggers(engine)
@@ -50,6 +52,7 @@ def create_app(
     app.include_router(admin.router, prefix="/api/v1")
     app.include_router(alerts.router, prefix="/api/v1")
     app.include_router(driver.router, prefix="/api/v1")
+    app.include_router(records.router, prefix="/api/v1")
     return app
 
 
