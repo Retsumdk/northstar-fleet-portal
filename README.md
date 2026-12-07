@@ -3,12 +3,12 @@
 Dispatch console and driver check-in for 35 refrigerated vans: live temperature, sustained
 excursion alerts, and immutable records for FSMA-style traceability.
 
-**Status: milestone 3 of 7 (auth, roles and the fleet board).** The API accepts attested Samsara
-telemetry, imports the vehicle master, stores readings append-only, quarantines payloads it cannot
-attribute, and runs the cold-chain rule (one alert and one SMS after ten minutes above 38 °F).
-Every route now needs a signed-in user, and `GET /fleet` answers the dispatcher's board: 35 vans
-with temperature, state, driver, position and the age of the last reading. The driver check-in
-flow, FSMA exports and the UI follow in later milestones.
+**Status: milestone 4 of 7 (the driver's day).** The API accepts attested Samsara telemetry,
+imports the vehicle master, stores readings append-only, and runs the cold-chain rule (one alert and
+one SMS after ten minutes above 38 °F). Every route needs a signed-in user; `GET /fleet` answers the
+dispatcher's board for 35 vans. A driver can now open a shift with a pre-trip temperature and photo,
+stamp arrivals, and sign for a delivery — the signature and its hash are stored as evidence. FSMA
+exports and the UI follow in later milestones.
 
 ## Run it
 
@@ -85,12 +85,40 @@ healthy.
 `GET /api/v1/vehicles/{id}/telemetry?from=&to=&limit=` pages one van's readings newest first; a
 driver may read only the vehicle they are assigned to.
 
+## The driver's day
+
+A driver's account works one route at a time. Every call takes the driver's own bearer token.
+
+```
+POST /api/v1/driver/shifts/start
+  {"vehicle_id":"VAN-087","pretrip_temp_f":34.5,
+   "photo_base64":"<base64 JPEG/PNG/HEIC>","photo_mime":"image/jpeg",
+   "route_name":"MD-Baltimore AM",
+   "stops":[{"name":"Harbor Market","lat":39.28,"lng":-76.61}]}
+POST /api/v1/driver/stops/{stop_id}/arrive
+POST /api/v1/driver/stops/{stop_id}/pod
+  {"recipient_name":"A. Ruiz","signature_base64":"<base64 PNG>","signature_mime":"image/png"}
+POST /api/v1/driver/shifts/end
+GET  /api/v1/driver/shifts/current      # the open shift, its shipment and its stops
+```
+
+One driver may hold one open shift; a second start is refused with `409`, as is a shift on a van
+assigned to somebody else (`403`) or a stop that belongs to another driver (`403`). A pre-trip photo
+over 5 MB is refused before it is stored (`413`), an unsupported type is `415`, and bytes that do not
+match the declared image type are `422` — the store never keeps a file under a lie. Each shift opens
+one shipment (`SHP-YYYYMMDD-<van>-<n>`) that the FSMA exports will be cut by.
+
+Photos and signatures live in a content-addressed blob store: the file is named by the SHA-256 of its
+bytes, and the database row records that hash, so a swapped file is detectable. `BLOB_STORE=local`
+(the default) writes under `BLOB_DIR`; `BLOB_STORE=s3` writes to `BLOB_BUCKET` in `AWS_REGION` with
+SigV4, no AWS SDK needed. Proof-of-delivery rows are append-only and hash-chained like telemetry.
+
 ## Evidence, not just records
 
-`telemetry_readings`, `quarantine_events` and `audit_log` are append-only: UPDATE, DELETE and
-TRUNCATE are refused by database triggers, and each row carries a SHA-256 hash chained to the
-previous row, so an edit made with database access is detectable. Readings are never purged inside
-the 24-month retention window.
+`telemetry_readings`, `quarantine_events`, `pod_records` and `audit_log` are append-only: UPDATE,
+DELETE and TRUNCATE are refused by database triggers, and each row carries a SHA-256 hash chained to
+the previous row, so an edit made with database access is detectable. Readings are never purged
+inside the 24-month retention window.
 
 ## Tests
 

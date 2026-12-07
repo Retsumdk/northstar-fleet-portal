@@ -51,6 +51,11 @@ PERMISSIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("GET", "/api/v1/alerts/{alert_key}"): ALERT_READERS,
     ("POST", "/api/v1/alerts/{alert_key}/acknowledge"): ALERT_DECIDERS,
     ("POST", "/api/v1/alerts/{alert_key}/resolve"): ALERT_DECIDERS,
+    ("POST", "/api/v1/driver/shifts/start"): (DRIVER,),
+    ("POST", "/api/v1/driver/shifts/end"): (DRIVER,),
+    ("GET", "/api/v1/driver/shifts/current"): (DRIVER,),
+    ("POST", "/api/v1/driver/stops/{stop_id}/arrive"): (DRIVER,),
+    ("POST", "/api/v1/driver/stops/{stop_id}/pod"): (DRIVER,),
     ("POST", "/api/v1/admin/vehicles/import"): MANAGERS,
     ("GET", "/api/v1/admin/vehicles"): MANAGERS,
 }

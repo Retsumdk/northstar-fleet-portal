@@ -155,3 +155,66 @@ class VehicleStateRow(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class Shift(Base):
+    """One driver, one vehicle, one working day. A driver may have only one open shift."""
+
+    __tablename__ = "shifts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    vehicle_pk: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pretrip_temp_f: Mapped[float] = mapped_column(Float)
+    pretrip_photo_hash: Mapped[str] = mapped_column(String(64), default="")
+    pretrip_photo_mime: Mapped[str] = mapped_column(String(64), default="")
+
+
+class Shipment(Base):
+    """A vehicle's route run within one shift; the unit FSMA exports are cut by (DESIGN §1)."""
+
+    __tablename__ = "shipments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    shift_id: Mapped[int] = mapped_column(ForeignKey("shifts.id"), index=True)
+    route_name: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Stop(Base):
+    """One delivery on a shipment's route. Arrival is stamped once; a second arrival keeps it."""
+
+    __tablename__ = "stops"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shipment_id: Mapped[int] = mapped_column(ForeignKey("shipments.id"), index=True)
+    seq: Mapped[int] = mapped_column(Integer, default=1)
+    name: Mapped[str] = mapped_column(String(160))
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PodRecord(Base):
+    """Proof of delivery. Append-only: a signature is evidence, never an editable row."""
+
+    __tablename__ = "pod_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shipment_id: Mapped[int] = mapped_column(ForeignKey("shipments.id"), index=True)
+    stop_id: Mapped[int] = mapped_column(ForeignKey("stops.id"), unique=True, index=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    recipient_name: Mapped[str] = mapped_column(String(120))
+    signature_hash: Mapped[str] = mapped_column(String(64))
+    photo_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    prev_hash: Mapped[str] = mapped_column(String(64), default="")
+    row_hash: Mapped[str] = mapped_column(String(64), default="")

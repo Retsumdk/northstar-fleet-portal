@@ -165,3 +165,77 @@ class TelemetryOut(BaseModel):
     vehicle_id: str
     count: int
     readings: list[ReadingOut]
+
+
+class StopIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=160)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+
+class ShiftStartRequest(BaseModel):
+    """REQ-03's shift start: the vehicle, the reefer temperature and the pre-trip photo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    vehicle_id: str = Field(min_length=1, max_length=32)
+    pretrip_temp_f: float = Field(ge=-60, le=80)
+    photo_base64: str = Field(min_length=8, max_length=12_000_000)
+    photo_mime: str = Field(default="image/jpeg", max_length=64)
+    route_name: str | None = Field(default=None, max_length=120)
+    stops: list[StopIn] = Field(default_factory=list, max_length=60)
+
+
+class PodRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recipient_name: str = Field(min_length=1, max_length=120)
+    signature_base64: str = Field(min_length=8, max_length=600_000)
+    signature_mime: str = Field(default="image/png", max_length=64)
+    photo_base64: str | None = Field(default=None, max_length=12_000_000)
+    photo_mime: str | None = Field(default=None, max_length=64)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+
+class StopOut(BaseModel):
+    id: int
+    seq: int
+    name: str
+    lat: float | None = None
+    lng: float | None = None
+    arrived_at: datetime | None = None
+    pod_at: datetime | None = None
+    recipient_name: str | None = None
+
+
+class ShipmentOut(BaseModel):
+    code: str
+    route_name: str
+    status: str
+
+
+class ShiftOut(BaseModel):
+    id: int
+    vehicle_id: str
+    driver: str
+    started_at: datetime
+    ended_at: datetime | None = None
+    pretrip_temp_f: float
+    pretrip_photo_sha256: str
+    shipment: ShipmentOut | None = None
+    stops: list[StopOut] = Field(default_factory=list)
+
+
+class PodOut(BaseModel):
+    stop_id: int
+    shipment_code: str
+    recipient_name: str
+    signature_sha256: str
+    photo_sha256: str | None = None
+    at: datetime
+    lat: float | None = None
+    lng: float | None = None
+    driver: str

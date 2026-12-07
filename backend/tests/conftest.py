@@ -44,8 +44,12 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 @pytest.fixture()
-def settings() -> Settings:
-    return Settings(samsara_webhook_secret=SECRET, jwt_secret=JWT_SECRET)
+def settings(tmp_path: Path) -> Settings:
+    return Settings(
+        samsara_webhook_secret=SECRET,
+        jwt_secret=JWT_SECRET,
+        blob_dir=str(tmp_path / "blobs"),
+    )
 
 
 @pytest.fixture()

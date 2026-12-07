@@ -53,6 +53,18 @@ class Settings:
     replay_window_seconds: int = 300
     future_skew_seconds: int = 300
     max_fleet_telemetry_rows: int = 1000
+    blob_store: str = "local"
+    blob_dir: str = "./blobs"
+    blob_bucket: str | None = None
+    blob_prefix: str = "northstar"
+    aws_region: str = "us-east-1"
+    aws_access_key_id: str | None = None
+    aws_secret_access_key: str | None = None
+    s3_endpoint: str | None = None
+    max_photo_bytes: int = 5 * 1024 * 1024
+    max_signature_bytes: int = 200 * 1024
+    pretrip_temp_min_f: float = -40.0
+    pretrip_temp_max_f: float = 60.0
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -76,4 +88,16 @@ class Settings:
             twilio_from_number=os.getenv("TWILIO_FROM_NUMBER") or None,
             retention_months=_int("RETENTION_MONTHS", 24),
             max_fleet_telemetry_rows=_int("MAX_FLEET_TELEMETRY_ROWS", 1000),
+            blob_store=(os.getenv("BLOB_STORE", "local").strip().lower() or "local"),
+            blob_dir=os.getenv("BLOB_DIR", "./blobs"),
+            blob_bucket=os.getenv("BLOB_BUCKET") or None,
+            blob_prefix=os.getenv("BLOB_PREFIX", "northstar"),
+            aws_region=os.getenv("AWS_REGION", "us-east-1"),
+            aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID") or None,
+            aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY") or None,
+            s3_endpoint=os.getenv("S3_ENDPOINT") or None,
+            max_photo_bytes=_int("MAX_PHOTO_BYTES", 5 * 1024 * 1024),
+            max_signature_bytes=_int("MAX_SIGNATURE_BYTES", 200 * 1024),
+            pretrip_temp_min_f=_float("PRETRIP_TEMP_MIN_F", -40.0),
+            pretrip_temp_max_f=_float("PRETRIP_TEMP_MAX_F", 60.0),
         )

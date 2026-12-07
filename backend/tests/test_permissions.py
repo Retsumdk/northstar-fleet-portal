@@ -14,7 +14,11 @@ from backend.app.security import PERMISSIONS, PUBLIC, ROLES
 
 from .conftest import login
 
-SAMPLES = {"vehicle_id": "VAN-087", "alert_key": "ALR-NOPE-20260101T000000"}
+SAMPLES = {
+    "vehicle_id": "VAN-087",
+    "alert_key": "ALR-NOPE-20260101T000000",
+    "stop_id": "999999",
+}
 
 
 def routes(app) -> list[tuple[str, str]]:
