@@ -5,7 +5,7 @@
    Nothing here talks to a network. The scenario, the rule, the readings and the acknowledgement
    all live in this browser tab, which is what "static demo" means and what the page says out loud. */
 
-import { ALERT, DEFAULT_CONFIG, WATCH, snapshot, step, tick } from "./engine.js";
+import { ALERT, DEFAULT_CONFIG, EXCURSION, WATCH, snapshot, step, tick } from "./engine.js";
 
 const READINGS_MS = 30_000;
 const TICK_MS = 900; // 30 s of the van's day per tick, so ten minutes takes nine seconds
@@ -54,6 +54,7 @@ const state = {
   start: 0,
   playing: true,
   acks: [],
+  ackTarget: null,
   finished: false,
   timer: null,
 };
@@ -112,18 +113,18 @@ function advance() {
     const events = step(van.snapshot, { at: atMs, tempC: celsius }, DEFAULT_CONFIG);
     for (const event of events) {
       if (event.kind === "excursion_started") {
-        record(van, "opened", atMs, `crossed 38 °F (${fahrenheitLabel(event.detail.tempF)}) — the ten-minute clock is running.`);
+        record(van, "opened", atMs, `crossed 38 °F (${fahrenheitLabel(event.detail.temp_f)}) — the ten-minute clock is running.`);
       }
       if (event.kind === "alert_opened") {
         record(
           van,
           "opened",
           atMs,
-          `has been above 38 °F for ${event.detail.excursionMinutes.toFixed(0)} minutes — ALERT raised, one SMS to the driver and every on-call dispatcher.`,
+          `has been above 38 °F for ${event.detail.excursion_minutes.toFixed(0)} minutes — ALERT raised, one SMS to the driver and every on-call dispatcher.`,
         );
       }
       if (event.kind === "excursion_cleared") {
-        record(van, "cleared", atMs, `came back into range after ${event.detail.excursionMinutes.toFixed(1)} minutes (${fahrenheitLabel(event.detail.tempF)}).`);
+        record(van, "cleared", atMs, `came back into range after ${event.detail.excursion_minutes.toFixed(1)} minutes (${fahrenheitLabel(event.detail.temp_f)}).`);
       }
     }
     if (before !== van.snapshot.state && van.snapshot.state === WATCH && before === OK) {
@@ -264,6 +265,7 @@ function render() {
 
 function openDialog(van) {
   stop();
+  state.ackTarget = van;
   render();
   ackFor.textContent = `${van.id} · ${van.corridor} · ${fahrenheitLabel(van.snapshot.lastTempF)} · ${Math.round(
     van.snapshot.excursionSeconds / 60,
@@ -275,8 +277,9 @@ function openDialog(van) {
 }
 
 form.addEventListener("submit", (event) => {
-  const van = state.vans.find((candidate) => candidate.snapshot.state === ALERT && !acknowledged(candidate));
+  const van = state.ackTarget ?? state.vans.find((candidate) => candidate.snapshot.state === ALERT && !acknowledged(candidate));
   if (event.submitter?.value !== "ack") {
+    state.ackTarget = null;
     dialog.close();
     if (!state.finished) play();
     return;
@@ -293,6 +296,7 @@ form.addEventListener("submit", (event) => {
     state.acks.push({ vehicle: van.id, atMs, note });
     record(van, "acknowledged", atMs, `acknowledged by a dispatcher: “${note}”. The acknowledgement is a new event; the alert itself is never edited.`);
   }
+  state.ackTarget = null;
   dialog.close();
   if (!state.finished) play();
 });

@@ -20,7 +20,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff>=0.5", "mypy>=1.10", "build>=1.2"]
+# `playwright` is pinned: the browser suites (test_ui_browser.py, test_demo_page.py) are part of
+# the product's proof, and a clean clone must not silently skip them. After install, run
+# `playwright install chromium` once (README) — the wheel does not carry a browser.
+dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff>=0.5", "mypy>=1.10", "build>=1.2", "playwright==1.52.0"]
 # The driver PostgreSQL needs. SQLite work (local, tests) does not install it.
 postgres = ["psycopg[binary]>=3.2"]
 

@@ -168,5 +168,9 @@ python -m pytest --cov=backend.app          # unit + integration + the Playwrigh
 ruff check . && mypy --strict backend/app
 ```
 
-The browser tests need a Chromium build (`python -m playwright install chromium`); without one they
-skip rather than fail, so the API suite stays runnable on a bare machine.
+The browser tests need a Chromium build (`python -m playwright install chromium`). `playwright` is
+pinned in the `dev` extra, so a clean `pip install -e ".[dev]"` cannot silently skip them; on a machine
+with no browser binary they still skip rather than fail, so the API suite stays runnable bare.
+`backend/tests/test_demo_page.py` loads `demo-site/index.html` in Chromium and plays it through the
+ten-minute crossing, the acknowledgement and the CSV export — the page itself is under test, not just
+the rule it plays.
