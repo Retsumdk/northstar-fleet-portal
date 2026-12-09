@@ -37,13 +37,16 @@ const STATE_WORDS = {
 };
 
 /* The other vans keep the board honest: a fleet where every row is identical teaches nothing.
-   VAN-131 sits warm without reaching ten minutes, VAN-204 goes quiet, the rest are cold. */
+   VAN-131 runs warm for seven and a half minutes and comes back into range, so the record shows
+   an excursion that cleared with no alert; its clock never reaches ten minutes, which keeps the
+   headline alert the scenario's own VAN-087 rather than an ambient van's (QA round 2, D-106/107).
+   VAN-204 goes quiet, the rest are cold. */
 const OTHERS = [
   { id: "VAN-012", corridor: "VA-Fairfax", driver: "A. Osei", plan: () => 1.9 },
   { id: "VAN-044", corridor: "DC-Northeast", driver: "L. Moreno", plan: () => 2.1 },
   { id: "VAN-063", corridor: "MD-Baltimore", driver: "S. Patel", plan: () => 1.6 },
   { id: "VAN-098", corridor: "VA-Richmond", driver: "T. Nguyen", plan: () => 2.4 },
-  { id: "VAN-131", corridor: "VA-Alexandria", driver: "K. Boateng", plan: (i) => (i < 4 ? 2.0 : 4.0) },
+  { id: "VAN-131", corridor: "VA-Alexandria", driver: "K. Boateng", plan: (i) => (i >= 4 && i < 19 ? 4.0 : 2.0) },
   { id: "VAN-156", corridor: "DC-Northeast", driver: "R. Alvarez", plan: () => 2.3 },
   { id: "VAN-204", corridor: "MD-Baltimore", driver: "D. Kim", plan: () => 2.0, goesSilentAt: 18 },
 ];
