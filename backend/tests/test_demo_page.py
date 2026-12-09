@@ -10,13 +10,18 @@ published page is served (the scenario is fetched, so `file://` would not be the
 thing), opens it in Chromium, and walks the primary flow the design promises: the board
 fills, the clock runs past ten minutes above 38 °F, VAN-087 reaches ALERT, a dispatcher
 acknowledges it with a note, the note lands in the feed as a new event, and the CSV
-export hands back the record. Any uncaught page error fails the test.
+export hands back the record. The record is read back row by row, because an export that
+labels every historical reading with the state at export time is a false cold-chain record
+(QA D-107) and the crossing and the ten-minute alert are different events on it (D-108). Any
+uncaught page error fails the test.
 """
 
 from __future__ import annotations
 
+import csv
 import functools
 import http.server
+import io
 import socket
 import threading
 from collections.abc import Iterator
@@ -103,6 +108,38 @@ def test_demo_page_plays_the_alert_to_a_csv(demo_origin: str) -> None:
             assert "vehicle,recorded_at_utc,temp_c,temp_f,state,event" in csv_text
             assert "VAN-087" in csv_text and "acknowledged" in csv_text
             assert NOTE in csv_text
+            # The record has to be truthful row by row, not at export time (QA D-107). Readings
+            # taken at 36.0 °F happened while the van was in range; exporting after the alert
+            # must not relabel them EXCURSION or ALERT.
+            records = list(csv.DictReader(io.StringIO(csv_text)))
+            readings = [
+                row for row in records if row["event"] == "reading" and row["vehicle"] == "VAN-087"
+            ]
+            assert readings, "the export carried no VAN-087 readings"
+            first = readings[0]
+            assert first["recorded_at_utc"] == "2026-12-07T09:00:00.000Z", first
+            assert first["temp_f"] == "36.0", first
+            assert first["state"] == "OK", (
+                f"the 09:00:00 reading at {first['temp_f']} °F reads {first['state']!r}"
+            )
+            in_range = [row for row in readings if row["temp_f"] == "36.0"]
+            assert len(in_range) == 8, [row["temp_f"] for row in readings]
+            mislabelled = [row for row in in_range if row["state"] != "OK"]
+            assert mislabelled == [], f"readings taken in range carry another state: {mislabelled}"
+            warm = [
+                row for row in readings if row["recorded_at_utc"] == "2026-12-07T09:14:00.000Z"
+            ]
+            assert len(warm) == 1 and warm[0]["state"] == "ALERT", warm
+            crossing = [
+                row["state"]
+                for row in readings
+                if row["recorded_at_utc"] == "2026-12-07T09:04:00.000Z"
+            ]
+            assert crossing == ["EXCURSION"], crossing
+
+            # The crossing and the ten-minute alert are different events (QA D-108).
+            events = {row["event"] for row in records if row["vehicle"] == "VAN-087"}
+            assert {"excursion_started", "alert_opened", "acknowledged"} <= events, events
         finally:
             browser.close()
     assert errors == [], f"the page raised uncaught errors: {errors}"

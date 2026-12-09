@@ -78,9 +78,14 @@ function addFeed(kind, atMs, text) {
   feedEmpty.hidden = true;
 }
 
-function record(van, kind, atMs, text) {
-  van.record.push({ kind, atMs, text });
+/* Every entry keeps the state the rule held at the moment it happened, and the event's own
+   name: the crossing and the ten-minute alert are both `opened` on the board (one red rule) but
+   they are different events on the record, and they are not the state at export time. */
+function record(van, kind, atMs, text, event = kind) {
+  const entry = { kind, atMs, text, event, state: van.snapshot.state };
+  van.record.push(entry);
   addFeed(kind, atMs, `${van.id} — ${text}`);
+  return entry;
 }
 
 function advance() {
@@ -113,7 +118,13 @@ function advance() {
     const events = step(van.snapshot, { at: atMs, tempC: celsius }, DEFAULT_CONFIG);
     for (const event of events) {
       if (event.kind === "excursion_started") {
-        record(van, "opened", atMs, `crossed 38 °F (${fahrenheitLabel(event.detail.temp_f)}) — the ten-minute clock is running.`);
+        record(
+          van,
+          "opened",
+          atMs,
+          `crossed 38 °F (${fahrenheitLabel(event.detail.temp_f)}) — the ten-minute clock is running.`,
+          "excursion_started",
+        );
       }
       if (event.kind === "alert_opened") {
         record(
@@ -121,6 +132,7 @@ function advance() {
           "opened",
           atMs,
           `has been above 38 °F for ${event.detail.excursion_minutes.toFixed(0)} minutes — ALERT raised, one SMS to the driver and every on-call dispatcher.`,
+          "alert_opened",
         );
       }
       if (event.kind === "excursion_cleared") {
@@ -316,16 +328,32 @@ resetButton.addEventListener("click", () => {
   window.location.reload();
 });
 
+/* The state the lead van's rule held at each reading it has taken, replayed from the same
+   scenario through the same rule. The export needs the state at the row's own moment: reading
+   the live snapshot inside the loop labelled a 36.0 °F reading EXCURSION once the reefer failed.
+   The replay starts where the board starts (one reading at the depot) and follows the same
+   readings the board stepped, so the two cannot drift. */
+function statesThrough(van, uptoIndex) {
+  const replayed = snapshot();
+  const states = [];
+  for (let index = 0; index <= uptoIndex; index += 1) {
+    step(replayed, { at: state.start + index * READINGS_MS, tempC: van.plan(index) }, DEFAULT_CONFIG);
+    states.push(replayed.state);
+  }
+  return states;
+}
+
 exportButton.addEventListener("click", () => {
   const lines = [["vehicle", "recorded_at_utc", "temp_c", "temp_f", "state", "event"].join(",")];
   for (const van of state.vans) {
     for (const entry of van.record) {
       if (entry.kind === "opened" || entry.kind === "cleared" || entry.kind === "acknowledged") {
-        lines.push([van.id, new Date(entry.atMs).toISOString(), "", "", van.snapshot.state, entry.kind].join(","));
+        lines.push([van.id, new Date(entry.atMs).toISOString(), "", "", entry.state, entry.event].join(","));
       }
     }
   }
   const lead = state.vans[0];
+  const states = statesThrough(lead, state.index);
   for (let index = 0; index <= state.index; index += 1) {
     const celsius = lead.plan(index);
     const fahrenheit = (celsius * 9.0) / 5.0 + 32.0;
@@ -335,7 +363,7 @@ exportButton.addEventListener("click", () => {
         new Date(state.start + index * READINGS_MS).toISOString(),
         celsius.toFixed(1),
         fahrenheit.toFixed(1),
-        lead.snapshot.state,
+        states[index],
         "reading",
       ].join(","),
     );
