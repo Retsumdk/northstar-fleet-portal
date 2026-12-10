@@ -145,8 +145,9 @@ arrives and captures a signature; axe-core reports no serious or critical violat
 
 ## The public demo and how this ships
 
-`demo-site/` is a static bundle (HTML, CSS, two ES modules, one scenario file) that a browser can open
-with no server and no network: it carries its own copy of the cold-chain rule and plays the VAN-087
+`demo-site/` is a static bundle (HTML, CSS, two ES modules, one scenario file) that needs no backend and
+no network: serve the directory with any static file server (the command is two lines down — a `file://`
+open blocks the ES modules) and it carries its own copy of the cold-chain rule and plays the VAN-087
 scenario through it, so the alert opens where the rule opens it, not on a cue. The copy is not trusted
 — `backend/tests/test_demo_engine.py` drives the browser rule and the Python rule through the recorded
 scenario and five seeded random sequences (dips, gaps, the exact 38.0 °F boundary) and compares every
