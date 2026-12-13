@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Test
+        # The browser suites (test_ui_browser.py, test_demo_page.py) need Playwright's
+        # Chromium and the demo page served over HTTP; they are run locally per DEMO.md.
+        # Everything else runs here, including the demo-engine parity suite.
+        run: python -m pytest -q -k "not ui_browser and not demo_page"
