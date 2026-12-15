@@ -6,7 +6,17 @@ build-backend = "setuptools.build_meta"
 name = "northstar-fleet-portal"
 version = "0.1.0"
 description = "Fleet dispatch and cold-chain alert portal for Northstar Logistics Group"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Retsumdk" }]
 requires-python = ">=3.11"
+keywords = ["cold-chain", "fleet-management", "fsma", "logistics", "fastapi", "alerting", "telemetry"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business",
+]
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
@@ -18,6 +28,10 @@ dependencies = [
   "argon2-cffi>=23.1",
   "httpx>=0.27",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Retsumdk/northstar-fleet-portal"
+Issues = "https://github.com/Retsumdk/northstar-fleet-portal/issues"
 
 [project.optional-dependencies]
 # `playwright` is pinned: the browser suites (test_ui_browser.py, test_demo_page.py) are part of
